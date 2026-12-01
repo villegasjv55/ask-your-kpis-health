@@ -63,6 +63,7 @@ FROM geo_year
 WHERE geo_level = 'state' AND year = 2024 AND er_visits_per_1000 IS NOT NULL
 ORDER BY rank_highest_first""",
         "chart": ("table", None, None),
+        "eval_key": "FL",  # a lookup: the AI may return just Florida's row
     },
     {
         "q": "Which Florida counties have the highest Medicare Advantage share?",
