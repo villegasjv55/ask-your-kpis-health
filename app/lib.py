@@ -6,12 +6,9 @@ import pandas as pd
 import streamlit as st
 import yaml
 
-from ui import GRAY, NAVY, RED, SKY, TEAL  # noqa: F401  (re-exported for pages)
-
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "app_data"
 LATEST_YEAR = 2024
-CORAL, SLATE = RED, NAVY
 
 
 @st.cache_resource
@@ -66,3 +63,16 @@ def fmt(value, kind: str) -> str:
 
 def axis_format(kind: str) -> str:
     return {"pct": ".0%", "money": "$,.0f"}.get(kind, ",.0f")
+
+
+ACRONYMS = {"Hca": "HCA", "Uf": "UF", "Va": "VA", "Usf": "USF", "Ucf": "UCF", "Ii": "II", "Llc": "LLC",
+            "Inc": "Inc.", "Bhsf": "BHSF", "Ahs": "AHS", "Fsu": "FSU", "Nw": "NW", "Ne": "NE", "Sw": "SW",
+            "Se": "SE", "Of": "of", "And": "and", "The": "the", "At": "at", "For": "for"}
+
+
+def nice(name) -> str:
+    """CMS names are ALL CAPS: 'HCA FLORIDA NORTHSIDE HOSPITAL' -> 'HCA Florida Northside Hospital'."""
+    words = str(name).replace(",", "").title().split()
+    out = [ACRONYMS.get(w, w) if i or w not in ("Of", "And", "The", "At", "For") else w
+           for i, w in enumerate(words)]
+    return " ".join(out).replace("'S ", "'s ")

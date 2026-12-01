@@ -30,7 +30,7 @@ ID_COLUMNS = {"facility_id", "fips"}
 def key_column(df: pd.DataFrame) -> str:
     """The column that names each row (county, state, hospital...), skipping ID columns."""
     cols = [c for c in df.columns if c not in ID_COLUMNS]
-    text = [c for c in cols if df[c].dtype == object]
+    text = [c for c in cols if not pd.api.types.is_numeric_dtype(df[c])]
     return (text or cols or list(df.columns))[0]
 
 

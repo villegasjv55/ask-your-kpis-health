@@ -19,12 +19,12 @@ hospitals send patients back more often than expected?
 
 | Page | What you get |
 |---|---|
-| **Home** | Executive scorecard: Florida vs. the US on 10 KPIs, key findings, trends since 2014, and how the dashboard works |
-| **💬 Ask in plain English** | Type any question; AI writes the SQL, the app checks it, runs it read-only and shows the SQL |
-| **Counties** | Map of all 67 Florida counties, top/bottom 10 rankings, drill-down for any county |
-| **Hospitals** | CMS star ratings and readmission penalties for 223 Florida hospitals |
-| **Question Library** | 15 approved questions that run live, each with the exact SQL shown, plus a safe read-only SQL box |
-| **Data & Checks** | KPI definitions, sources and the tie-out check results |
+| **Dashboard** | 8 KPI cards vs. the US (hover any card for what it means), Florida-vs-US trend, Medicare Advantage rings, highest-spending counties, hospitals to watch, auto-written key findings |
+| **AI Analyst** | Type a question in plain English or click an example; the AI writes the SQL, the app checks it, runs it read-only and shows the answer, chart and SQL |
+| **Counties** | Map of all 67 counties for any of 8 measures and 11 years, top/bottom 10 ranking, 11-year drill-down for any county |
+| **Hospitals** | Readmissions vs. expected for 6 conditions, CMS star-rating mix, searchable directory of 223 hospitals |
+| **Question Library** | 15 tested questions grouped by topic, each with its chart, table and exact SQL, plus a read-only SQL sandbox |
+| **Data & Methodology** | Pipeline, tie-out check results, AI accuracy results, KPI definitions, sources and limits |
 
 <table><tr>
 <td><img src="docs/screenshots/counties.png" alt="County explorer"></td>
@@ -34,7 +34,8 @@ hospitals send patients back more often than expected?
 <td align="center"><b>Hospital quality:</b> star ratings + readmission penalties</td>
 </tr></table>
 
-![AI analyst](docs/screenshots/ask.png)
+![AI Analyst](docs/screenshots/ask.png)
+<sub>AI Analyst page. The answer in this screenshot is a sample rendered offline; the live app answers with the Groq model.</sub>
 
 ## Key findings (2024)
 
@@ -78,7 +79,7 @@ CMS CSV files ──► load_raw.py ──► DuckDB (raw tables, as-is)
                                   ▼  Streamlit app (Plotly charts, DuckDB queries)
 ```
 
-**Built with:** Python · SQL · DuckDB · Streamlit · Plotly (MapLibre map) · YAML metric catalog · LLM text-to-SQL (Groq, free tier) · custom dark design system (`app/ui.py`)
+**Built with:** Python · SQL · DuckDB · Streamlit · Plotly (MapLibre map) · YAML metric catalog · LLM text-to-SQL (Groq, free tier) · custom design system (`app/ui.py`: near-black theme, coral accent, KPI cards with hover help, titled panels, grouped icon navigation)
 
 ## How the AI accuracy got to 15/15
 

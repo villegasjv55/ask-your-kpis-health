@@ -1,190 +1,272 @@
-"""Villegas Analytics design system: theme, cards, banners and explainer blocks.
+"""Villegas Analytics design system.
 
-Every page calls page() first, then builds with hero(), section(), kpi_grid(), explain()
-and steps(). Plotly charts get a matching 'villegas' template automatically.
+Near-black warm surfaces, one coral accent, compact cards and titled panels. Pages build with:
+  topbar()  page title + one-line purpose, returns a slot for page controls
+  kpis()    compact KPI cards: colored stripe, value, filled +/- badge, hover help
+  panel()   titled card that wraps charts and tables
+  watch_list(), rings(), note(), howto(), footer()
 """
 import html
+import re
+from contextlib import contextmanager
 
 import plotly.graph_objects as go
 import plotly.io as pio
 import streamlit as st
 
 # ── Palette ────────────────────────────────────────────────────────────────
-BG, PANEL, CARD, LINE = "#0A1628", "#0E1D35", "#112440", "#1E3A5F"
-NAVY = "#E6EDF7"            # headline text / strong lines (light on the dark background)
-TEAL, TEAL_SOFT = "#2DD4BF", "rgba(45,212,191,.14)"
-SKY = "#38BDF8"
-GREEN, RED, AMBER = "#34D399", "#F87171", "#FBBF24"
-GRAY, MUTED, INK = "#7B8BA5", "#94A8C4", "#E6EDF7"
-SEQ = ["#123050", "#0E5A73", "#0E7490", "#14B8A6", "#5EEAD4", "#CCFBF1"]
+BG, SURFACE, SURFACE_2, BORDER = "#0B0A0A", "#151313", "#1D1A1A", "#2A2625"
+TEXT, MUTED, SUBTLE, TRACK = "#F5F2F1", "#A39B98", "#6F6764", "#262121"
+CORAL, TEAL, GREEN, PURPLE, AMBER, RED = "#F07158", "#22B3A6", "#22C55E", "#8B7CF6", "#F5A524", "#EF4444"
+GRAY = "#7A716E"
+ACCENTS = [CORAL, TEAL, GREEN, PURPLE]
+MAP_SCALE = ["#241A19", "#4A2A25", "#7A3A2F", "#B24E3C", "#F07158", "#FFB9A8"]
 
 pio.templates["villegas"] = go.layout.Template(layout=dict(
-    font=dict(family="Inter, system-ui, sans-serif", size=13, color="#C7D4E6"),
-    colorway=[TEAL, SKY, "#A78BFA", AMBER, RED, GRAY],
+    font=dict(family="Inter, system-ui, sans-serif", size=12, color="#B8AFAC"),
+    colorway=[CORAL, TEAL, GREEN, PURPLE, AMBER, GRAY],
     paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-    xaxis=dict(gridcolor="#1B3354", zerolinecolor="#1B3354", linecolor="#2A4A73"),
-    yaxis=dict(gridcolor="#1B3354", zerolinecolor="#1B3354", linecolor="#2A4A73"),
-    hoverlabel=dict(bgcolor=CARD, bordercolor=LINE, font=dict(color=INK)),
-    legend=dict(bgcolor="rgba(0,0,0,0)"),
-    coloraxis=dict(colorbar=dict(tickfont=dict(color="#C7D4E6"))),
+    xaxis=dict(showgrid=False, zeroline=False, linecolor=BORDER, tickcolor=BORDER,
+               tickfont=dict(color="#8E8582")),
+    yaxis=dict(gridcolor="rgba(255,255,255,0.06)", griddash="dot", zeroline=False,
+               linecolor="rgba(0,0,0,0)", tickfont=dict(color="#8E8582")),
+    hoverlabel=dict(bgcolor="#211D1D", bordercolor=BORDER, font=dict(color=TEXT, size=12)),
+    legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color="#CFC7C4")),
+    barcornerradius=4,
+    margin=dict(l=0, r=0, t=10, b=0),
 ))
 pio.templates.default = "plotly_dark+villegas"
 
 CSS = f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-html, body, [class*="st-"], .stMarkdown, .stText, button, input, textarea, select {{
-  font-family: 'Inter', system-ui, sans-serif !important; }}
-.stApp {{ background: radial-gradient(1200px 600px at 85% -10%, rgba(45,212,191,.10), transparent 60%), radial-gradient(900px 500px at -10% 10%, rgba(56,189,248,.08), transparent 60%), {BG}; }}
-.block-container {{ padding-top: 1.6rem; padding-bottom: 3rem; max-width: 1280px; }}
-h1, h2, h3, h4 {{ color: {NAVY}; letter-spacing: -0.02em; }}
-[data-testid="stSidebar"] {{ background: {PANEL}; border-right: 1px solid {LINE}; }}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+html, body, .stApp, input, textarea, select, .stMarkdown, [data-testid="stWidgetLabel"] p {{
+  font-family: 'Inter', system-ui, sans-serif; }}
+code, pre, .mono {{ font-family: 'JetBrains Mono', ui-monospace, monospace !important; }}
+.stApp {{ background: {BG}; }}
 [data-testid="stHeader"] {{ background: transparent; }}
+.block-container {{ padding-top: 1.4rem; padding-bottom: 2.5rem; max-width: 1400px; }}
+h1, h2, h3, h4 {{ color: {TEXT}; letter-spacing: -0.01em; }}
 
-/* Hero banner */
-.v-hero {{ background: linear-gradient(120deg, #0B2847 0%, #0E5A73 50%, #0D9488 100%); border: 1px solid rgba(94,234,212,.25);
-  color: #fff; border-radius: 20px; padding: 30px 34px 26px; margin: 4px 0 22px;
-  box-shadow: 0 18px 40px rgba(0,0,0,.35), 0 0 60px rgba(45,212,191,.10); position: relative; overflow: hidden; }}
-.v-hero:after {{ content: ""; position: absolute; right: -60px; top: -60px; width: 260px; height: 260px;
-  border-radius: 50%; background: rgba(255,255,255,.06); }}
-.v-eyebrow {{ font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
-  opacity: .8; margin-bottom: 8px; }}
-.v-hero h1 {{ color: #fff; font-size: 34px; font-weight: 800; margin: 0 0 10px; line-height: 1.15; }}
-.v-hero p {{ font-size: 16px; line-height: 1.55; opacity: .92; max-width: 900px; margin: 0; }}
-.v-badges {{ margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }}
-.v-badge {{ background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25);
-  padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; }}
+/* Sidebar + grouped navigation */
+section[data-testid="stSidebar"] {{ border-right: 1px solid {BORDER}; }}
+[data-testid="stSidebarHeader"] {{ padding-bottom: .4rem; }}
+[data-testid="stNavSectionHeader"] {{ text-transform: uppercase; font-size: 11px !important;
+  letter-spacing: .12em; color: {SUBTLE} !important; font-weight: 600; margin-top: .6rem; }}
+[data-testid="stSidebarNavLink"] {{ border-radius: 9px; padding: 5px 10px; margin: 1px 0; }}
+[data-testid="stSidebarNavLink"] span {{ color: #CFC7C4; font-size: 14px; }}
+[data-testid="stSidebarNavLink"]:hover {{ background: {SURFACE_2}; }}
+[data-testid="stSidebarNavLink"][aria-current="page"] {{ background: rgba(240,113,88,.10); }}
+[data-testid="stSidebarNavLink"][aria-current="page"] span {{ color: {CORAL}; font-weight: 600; }}
+.v-user {{ display: flex; gap: 10px; align-items: center; border-top: 1px solid {BORDER};
+  padding: 14px 4px 4px; margin-top: 10px; }}
+.v-user .v-av {{ width: 36px; height: 36px; font-size: 13px; }}
+.v-user-name {{ color: {TEXT}; font-weight: 600; font-size: 14px; line-height: 1.2; }}
+.v-user-role {{ color: {MUTED}; font-size: 12px; }}
+.v-user-links a {{ color: {MUTED} !important; font-size: 12px; text-decoration: none; margin-right: 10px; }}
+.v-user-links a:hover {{ color: {CORAL} !important; }}
 
-/* Section titles */
-.v-section {{ margin: 26px 0 10px; }}
-.v-section .v-kicker {{ color: {TEAL}; font-size: 12px; font-weight: 700; letter-spacing: .12em;
-  text-transform: uppercase; }}
-.v-section h2 {{ font-size: 23px; font-weight: 800; margin: 2px 0 4px; color: {NAVY}; }}
-.v-section p {{ color: {MUTED}; font-size: 15px; margin: 0; line-height: 1.55; max-width: 980px; }}
+/* Top bar */
+.st-key-topbar {{ border-bottom: 1px solid {BORDER}; padding-bottom: 14px; margin-bottom: 8px; }}
+.v-title {{ color: {TEXT}; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }}
+.v-sub {{ color: {MUTED}; font-size: 13.5px; margin-top: 4px; line-height: 1.5; }}
+.v-chip {{ display: inline-block; border: 1px solid {BORDER}; background: {SURFACE}; color: #CFC7C4;
+  border-radius: 999px; padding: 3px 10px; font-size: 12px; margin: 8px 6px 0 0; }}
+.v-chip b {{ color: {TEXT}; font-weight: 600; }}
+[class*="st-key-cta"] [data-testid="stPageLink"] a {{ background: {CORAL}; border-radius: 9px;
+  padding: 7px 14px; justify-content: center; box-shadow: 0 4px 14px rgba(240,113,88,.25); }}
+[class*="st-key-cta"] [data-testid="stPageLink"] a:hover {{ background: #F4846E; }}
+[class*="st-key-cta"] [data-testid="stPageLink"] a span,
+[class*="st-key-cta"] [data-testid="stPageLink"] a p {{ color: #fff !important; font-weight: 600; }}
 
 /* KPI cards */
-.v-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }}
-.v-card {{ background: linear-gradient(180deg, #13294A, {CARD}); border: 1px solid {LINE}; border-radius: 16px; padding: 16px 18px;
-  box-shadow: 0 8px 24px rgba(0,0,0,.25); }}
-.v-card .v-label {{ color: {MUTED}; font-size: 13px; font-weight: 600; display: flex; gap: 8px;
-  align-items: center; }}
-.v-card .v-icon {{ width: 30px; height: 30px; border-radius: 9px; background: {TEAL_SOFT};
-  display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }}
-.v-card .v-value {{ color: {NAVY}; font-size: 28px; font-weight: 800; margin: 10px 0 6px;
-  letter-spacing: -0.02em; }}
-.v-pill {{ display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }}
-.v-good {{ background: rgba(52,211,153,.16); color: #6EE7B7; }} .v-bad {{ background: rgba(248,113,113,.16); color: #FCA5A5; }}
-.v-neutral {{ background: rgba(148,163,184,.16); color: #CBD5E1; }}
-.v-card .v-note {{ color: {MUTED}; font-size: 12.5px; margin-top: 8px; line-height: 1.45; }}
+.k-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+  margin: 6px 0 4px; }}
+.k-card {{ background: {SURFACE}; border: 1px solid {BORDER}; border-left: 3px solid var(--accent);
+  border-radius: 12px; padding: 12px 14px 11px; }}
+.k-label {{ color: {MUTED}; font-size: 12.5px; font-weight: 500; display: flex; align-items: center; }}
+.k-row {{ display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }}
+.k-value {{ color: {TEXT}; font-size: 23px; font-weight: 700; letter-spacing: -0.02em; }}
+.k-badge {{ font-size: 11.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }}
+.k-good {{ background: {GREEN}; color: #052E16; }} .k-bad {{ background: {RED}; color: #fff; }}
+.k-neutral {{ background: #3A3433; color: #E6DFDC; }}
+.k-foot {{ color: {SUBTLE}; font-size: 12px; margin-top: 6px; }}
 
-/* Explainer callout */
-.v-explain {{ background: rgba(45,212,191,.07); border: 1px solid rgba(45,212,191,.28); border-left: 5px solid {TEAL};
-  border-radius: 14px; padding: 14px 18px; margin: 8px 0 14px; color: #C9E6E1; font-size: 14.5px;
-  line-height: 1.6; color: #C9E6E1; }}
-.v-explain b {{ color: {NAVY}; }} .v-explain .v-explain-title {{ font-weight: 800; color: {NAVY};
-  margin-bottom: 4px; font-size: 15px; }}
-.v-explain ul {{ margin: 6px 0 0 18px; padding: 0; }}
+/* Hover help */
+.v-tip {{ display: inline-flex; width: 15px; height: 15px; border-radius: 50%; border: 1px solid #4A4341;
+  color: {MUTED}; font-size: 9.5px; font-weight: 700; align-items: center; justify-content: center;
+  cursor: help; position: relative; margin-left: 6px; font-style: normal; flex: none; }}
+.v-tip:hover {{ border-color: {CORAL}; color: {CORAL}; }}
+.v-tip:hover::after {{ content: attr(data-tip); position: absolute; left: 50%; bottom: 140%;
+  transform: translateX(-30%); width: 250px; background: #211D1D; border: 1px solid {BORDER};
+  color: {TEXT}; padding: 9px 11px; border-radius: 9px; font-size: 12px; line-height: 1.5;
+  font-weight: 400; z-index: 9999; white-space: normal; box-shadow: 0 10px 30px rgba(0,0,0,.55); }}
 
-/* Steps / pipeline */
-.v-steps {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 16px; }}
-.v-step {{ background: {CARD}; border: 1px solid {LINE}; border-radius: 16px; padding: 16px; position: relative; }}
-.v-step .v-num {{ width: 28px; height: 28px; border-radius: 50%; background: {TEAL}; color: {BG};
-  font-weight: 800; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }}
-.v-step .v-step-title {{ font-weight: 800; color: {NAVY}; margin: 10px 0 4px; font-size: 15px; }}
-.v-step .v-step-text {{ color: {MUTED}; font-size: 13px; line-height: 1.5; }}
+/* Panels */
+[class*="st-key-panel_"] {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 14px;
+  padding: 16px 18px 12px; }}
+.p-title {{ color: {TEXT}; font-size: 15.5px; font-weight: 600; display: flex; align-items: center; }}
+.p-sub {{ color: {MUTED}; font-size: 12.5px; margin: 3px 0 2px; line-height: 1.5; }}
 
-/* Insight cards */
-.v-insight {{ background: {CARD}; border: 1px solid {LINE}; border-radius: 16px; padding: 18px;
-  border-top: 4px solid {TEAL}; height: 100%; }}
-.v-insight.bad {{ border-top-color: {RED}; }} .v-insight.info {{ border-top-color: {SKY}; }}
-.v-insight .v-big {{ font-size: 26px; font-weight: 800; color: {NAVY}; }}
-.v-insight .v-ins-title {{ font-weight: 700; color: {NAVY}; margin: 4px 0 6px; }}
-.v-insight .v-ins-text {{ color: {MUTED}; font-size: 13.5px; line-height: 1.55; }}
+/* Watch list */
+.w-row {{ display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid {SURFACE_2}; }}
+.w-row:last-child {{ border-bottom: 0; }}
+.v-av {{ width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center;
+  justify-content: center; color: #fff; font-weight: 700; font-size: 12px; flex: none; }}
+.w-main {{ flex: 1; min-width: 0; }}
+.w-name {{ color: {TEXT}; font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; }}
+.w-tag {{ display: inline-block; border: 1px solid {BORDER}; color: #CFC7C4; font-size: 11px;
+  border-radius: 5px; padding: 0 6px; margin: 3px 5px 0 0; }}
+.w-tag.mono {{ color: {MUTED}; }}
 
-/* Brand block + footer */
-.v-brand {{ background: linear-gradient(135deg, #0E5A73, #0D9488); border: 1px solid rgba(94,234,212,.3); color: #fff; border-radius: 14px;
-  padding: 14px 16px; margin-bottom: 8px; }}
-.v-brand .v-brand-name {{ font-weight: 800; font-size: 17px; letter-spacing: -0.01em; }}
-.v-brand .v-brand-sub {{ font-size: 12px; opacity: .85; margin-top: 2px; }}
-.v-footer {{ margin-top: 36px; padding: 18px 0 4px; border-top: 1px solid {LINE}; color: {MUTED};
-  font-size: 13px; line-height: 1.6; }}
-.v-footer b {{ color: {NAVY}; }}
-div[data-testid="stMetric"] {{ background: {CARD}; border: 1px solid {LINE}; border-radius: 14px;
-  padding: 12px 16px; }}
-div[data-testid="stExpander"] details {{ border-radius: 14px; border: 1px solid {LINE}; background: {CARD}; }}
-.v-footer a, .stMarkdown a {{ color: {SKY}; }}
-code {{ color: #5EEAD4 !important; background: rgba(45,212,191,.10) !important; }}
+/* Notes, steps, legends */
+.v-note {{ color: {MUTED}; font-size: 12.5px; line-height: 1.55; margin: 6px 0 2px; }}
+.v-note b {{ color: #E6DFDC; font-weight: 600; }}
+.v-legend {{ display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; color: #CFC7C4;
+  font-size: 12px; margin-top: 2px; }}
+.v-dot {{ width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; }}
+.s-row {{ display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid {SURFACE_2}; }}
+.s-row:last-child {{ border-bottom: 0; }}
+.s-num {{ width: 24px; height: 24px; border-radius: 7px; background: rgba(240,113,88,.14); color: {CORAL};
+  font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }}
+.s-title {{ color: {TEXT}; font-size: 13.5px; font-weight: 600; }}
+.s-text {{ color: {MUTED}; font-size: 12.5px; line-height: 1.5; margin-top: 1px; }}
+.f-row {{ display: flex; gap: 10px; padding: 8px 0; color: #D8D0CD; font-size: 13.5px; line-height: 1.55; }}
+.f-mark {{ width: 4px; border-radius: 4px; flex: none; }}
+
+[data-testid="stExpander"] details {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 12px; }}
+[data-testid="stExpander"] summary p {{ font-size: 13.5px; color: #CFC7C4; }}
+.v-footer {{ margin-top: 28px; padding-top: 14px; border-top: 1px solid {BORDER}; color: {SUBTLE};
+  font-size: 12px; line-height: 1.6; }}
+.v-footer a {{ color: {MUTED} !important; }}
 </style>
 """
 
 
-def page(title: str, icon: str = "✦") -> None:
-    """Call first on every page: page config, styles and the Villegas sidebar brand."""
-    st.set_page_config(page_title=f"{title} · Villegas Analytics", page_icon=icon, layout="wide")
-    st.markdown(CSS, unsafe_allow_html=True)
-    with st.sidebar:
-        st.markdown(
-            '<div class="v-brand"><div class="v-brand-name">✦ Villegas Analytics</div>'
-            '<div class="v-brand-sub">Ask Your KPIs · Florida Medicare Edition</div></div>',
-            unsafe_allow_html=True)
-        st.caption("Real CMS data · every number tied out · AI answers show their SQL")
-        st.markdown("Built by **Juan Villegas**  \n"
-                    "[LinkedIn](https://www.linkedin.com/in/juan-villegas-9408643b7/) · "
-                    "[GitHub](https://github.com/villegasjv55/ask-your-kpis-health)")
+CHART_CONFIG = {"displayModeBar": False}
 
 
-def _esc(text: str) -> str:
+def chart(fig) -> None:
+    """Plotly chart with this app's template (theme=None stops Streamlit restyling it)."""
+    st.plotly_chart(fig, width="stretch", config=CHART_CONFIG, theme=None)
+
+
+def esc(text) -> str:
     return html.escape(str(text))
 
 
-def hero(eyebrow: str, title: str, text: str, badges: list[str] | None = None) -> None:
-    b = "".join(f'<span class="v-badge">{_esc(x)}</span>' for x in (badges or []))
-    st.markdown(f'<div class="v-hero"><div class="v-eyebrow">{_esc(eyebrow)}</div>'
-                f'<h1>{_esc(title)}</h1><p>{text}</p>'
-                f'{f"<div class=v-badges>{b}</div>" if b else ""}</div>', unsafe_allow_html=True)
+def setup() -> None:
+    st.markdown(CSS, unsafe_allow_html=True)
 
 
-def section(title: str, text: str = "", kicker: str = "") -> None:
-    st.markdown(f'<div class="v-section">{f"<div class=v-kicker>{_esc(kicker)}</div>" if kicker else ""}'
-                f'<h2>{_esc(title)}</h2>{f"<p>{text}</p>" if text else ""}</div>',
-                unsafe_allow_html=True)
+def tip(text: str) -> str:
+    return f'<i class="v-tip" data-tip="{esc(text)}">i</i>' if text else ""
 
 
-def kpi_card(label: str, value: str, pill: str = "", tone: str = "neutral",
-             note: str = "", icon: str = "📊") -> str:
-    p = f'<span class="v-pill v-{tone}">{_esc(pill)}</span>' if pill else ""
-    n = f'<div class="v-note">{_esc(note)}</div>' if note else ""
-    return (f'<div class="v-card"><div class="v-label"><span class="v-icon">{icon}</span>'
-            f'{_esc(label)}</div><div class="v-value">{_esc(value)}</div>{p}{n}</div>')
+def topbar(title: str, subtitle: str, chips: list[str] | None = None, controls: int = 0,
+           widths: list[float] | None = None):
+    """Page header. Returns a list of `controls` columns on the right for selectors/buttons."""
+    box = st.container(key="topbar")
+    widths = widths or ([3] + [1] * controls if controls else [1])
+    cols = box.columns(widths, vertical_alignment="bottom")
+    c = "".join(f'<span class="v-chip">{x}</span>' for x in (chips or []))
+    cols[0].markdown(f'<div class="v-title">{esc(title)}</div><div class="v-sub">{subtitle}</div>{c}',
+                     unsafe_allow_html=True)
+    return cols[1:]
 
 
-def kpi_grid(cards: list[str]) -> None:
-    st.markdown(f'<div class="v-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+def kpis(cards: list[dict]) -> None:
+    """cards: label, value, badge?, tone (good|bad|neutral), accent?, tip?, foot?"""
+    out = []
+    for i, c in enumerate(cards):
+        badge = (f'<span class="k-badge k-{c.get("tone", "neutral")}">{esc(c["badge"])}</span>'
+                 if c.get("badge") else "")
+        foot = f'<div class="k-foot">{esc(c["foot"])}</div>' if c.get("foot") else ""
+        out.append(f'<div class="k-card" style="--accent:{c.get("accent", ACCENTS[i % 4])}">'
+                   f'<div class="k-label">{esc(c["label"])}{tip(c.get("tip", ""))}</div>'
+                   f'<div class="k-row"><span class="k-value">{esc(c["value"])}</span>{badge}</div>'
+                   f'{foot}</div>')
+    st.markdown(f'<div class="k-grid">{"".join(out)}</div>', unsafe_allow_html=True)
 
 
-def explain(title: str, body_html: str, icon: str = "💡") -> None:
-    st.markdown(f'<div class="v-explain"><div class="v-explain-title">{icon} {_esc(title)}</div>'
-                f'{body_html}</div>', unsafe_allow_html=True)
+@contextmanager
+def panel(title: str, subtitle: str = "", key: str | None = None, help: str = "", min_height: int = 0):
+    k = key or re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:40]
+    if min_height:
+        st.markdown(f"<style>.st-key-panel_{k} {{ min-height: {min_height}px; }}</style>",
+                    unsafe_allow_html=True)
+    with st.container(key=f"panel_{k}"):
+        st.markdown(f'<div class="p-title">{esc(title)}{tip(help)}</div>'
+                    f'{f"<div class=p-sub>{subtitle}</div>" if subtitle else ""}', unsafe_allow_html=True)
+        yield
+
+
+def initials(name: str) -> str:
+    words = [w for w in re.split(r"[\s\-]+", str(name)) if w and w[0].isalnum()]
+    return "".join(w[0] for w in words[:2]).upper() or "?"
+
+
+def watch_list(rows: list[dict]) -> None:
+    """rows: name, tags (list), value, tone, color?"""
+    html_rows = []
+    for i, r in enumerate(rows):
+        color = r.get("color", ACCENTS[i % 4])
+        tags = "".join(f'<span class="w-tag">{esc(t)}</span>' for t in r.get("tags", []))
+        val = (f'<span class="k-badge k-{r.get("tone", "neutral")}">{esc(r["value"])}</span>'
+               if r.get("value") is not None else "")
+        html_rows.append(f'<div class="w-row"><span class="v-av" style="background:{color}">'
+                         f'{esc(initials(r["name"]))}</span><div class="w-main"><div class="w-name">'
+                         f'{esc(r["name"])}</div>{tags}</div>{val}</div>')
+    st.markdown("".join(html_rows), unsafe_allow_html=True)
+
+
+def rings(items: list[tuple[str, float, str]], center: str, center_sub: str, height: int = 300) -> go.Figure:
+    """Concentric progress rings, outermost first. items: (label, fraction 0-1, color)."""
+    fig = go.Figure()
+    sizes = [(0.00, 1.00), (0.10, 0.90), (0.20, 0.80)]
+    holes = [0.86, 0.83, 0.79]
+    for (label, frac, color), (a, b), hole in zip(items, sizes, holes):
+        fig.add_trace(go.Pie(values=[frac, 1 - frac], hole=hole, sort=False, direction="clockwise",
+                             rotation=0, marker=dict(colors=[color, TRACK], line=dict(width=0)),
+                             textinfo="none", hoverinfo="skip", domain=dict(x=[a, b], y=[a, b]),
+                             showlegend=False, name=label))
+    fig.add_annotation(text=f"<b>{center}</b>", x=0.5, y=0.54, showarrow=False,
+                       font=dict(size=28, color=TEXT))
+    fig.add_annotation(text=center_sub, x=0.5, y=0.40, showarrow=False, font=dict(size=12, color=MUTED))
+    fig.update_layout(height=height, margin=dict(l=10, r=10, t=10, b=10))
+    return fig
+
+
+def legend(items: list[tuple[str, str]]) -> None:
+    st.markdown('<div class="v-legend">' + "".join(
+        f'<span><span class="v-dot" style="background:{c}"></span>{esc(t)}</span>' for t, c in items)
+        + "</div>", unsafe_allow_html=True)
+
+
+def note(html_text: str) -> None:
+    st.markdown(f'<div class="v-note">{html_text}</div>', unsafe_allow_html=True)
 
 
 def steps(items: list[tuple[str, str]]) -> None:
-    cards = "".join(f'<div class="v-step"><span class="v-num">{i}</span>'
-                    f'<div class="v-step-title">{_esc(t)}</div><div class="v-step-text">{d}</div></div>'
-                    for i, (t, d) in enumerate(items, 1))
-    st.markdown(f'<div class="v-steps">{cards}</div>', unsafe_allow_html=True)
+    st.markdown("".join(f'<div class="s-row"><span class="s-num">{i}</span><div>'
+                        f'<div class="s-title">{esc(t)}</div><div class="s-text">{d}</div></div></div>'
+                        for i, (t, d) in enumerate(items, 1)), unsafe_allow_html=True)
 
 
-def insights(items: list[tuple[str, str, str, str]]) -> None:
-    """items: (big number, title, text, tone: '' | 'bad' | 'info')."""
-    cols = st.columns(len(items))
-    for col, (big, title, text, tone) in zip(cols, items):
-        col.markdown(f'<div class="v-insight {tone}"><div class="v-big">{_esc(big)}</div>'
-                     f'<div class="v-ins-title">{_esc(title)}</div>'
-                     f'<div class="v-ins-text">{text}</div></div>', unsafe_allow_html=True)
+def findings(items: list[tuple[str, str]]) -> None:
+    """items: (color, html text)"""
+    st.markdown("".join(f'<div class="f-row"><span class="f-mark" style="background:{c}"></span>'
+                        f'<div>{t}</div></div>' for c, t in items), unsafe_allow_html=True)
+
+
+def howto(title: str, html_text: str) -> None:
+    with st.expander(title):
+        st.markdown(f'<div class="v-note" style="font-size:13.5px">{html_text}</div>',
+                    unsafe_allow_html=True)
 
 
 def tone(diff: float, better: str) -> str:
-    """good / bad / neutral for a value vs its benchmark, given which direction is better."""
     if better == "context" or diff == 0:
         return "neutral"
     return "good" if (diff < 0) == (better == "lower") else "bad"
@@ -192,10 +274,8 @@ def tone(diff: float, better: str) -> str:
 
 def footer() -> None:
     st.markdown(
-        '<div class="v-footer"><b>✦ Villegas Analytics</b> · Ask Your KPIs, Florida Medicare Edition · '
-        'Built by <b>Juan Villegas</b>, Miami, FL<br>'
-        'Data: CMS Medicare Geographic Variation 2014–2024, Hospital Readmissions Reduction Program '
-        'FY2026 and Hospital General Information (public, no patient-level data). Cost and use KPIs '
-        'cover Original Medicare (fee-for-service) beneficiaries. '
-        '<a href="https://github.com/villegasjv55/ask-your-kpis-health">Source code on GitHub</a></div>',
+        '<div class="v-footer">Villegas Analytics · Ask Your KPIs, Florida Medicare Edition · '
+        'Source: CMS Medicare Geographic Variation 2014–2024, Hospital Readmissions Reduction Program '
+        'FY2026, Hospital General Information. Public, summarized data, no patient-level records. '
+        '<a href="https://github.com/villegasjv55/ask-your-kpis-health">View source</a></div>',
         unsafe_allow_html=True)
