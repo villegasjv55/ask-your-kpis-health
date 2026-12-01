@@ -83,7 +83,7 @@ st.markdown(f"""
   Advantage vs **{us['ma_rate']:.0%}** nationally, so the spending and hospital-use KPIs above
   describe the {1 - fl['ma_rate']:.0%} still in Original Medicare.
 """)
-st.info("👉 Use the pages on the left: **Counties** (map + rankings), **Hospitals** "
+st.info("👉 Use the pages on the left: **Ask in plain English** (type any question), **Counties** (map + rankings), **Hospitals** "
         "(star ratings + readmission penalties), **Question Library** (15 ready questions "
         "with the SQL shown) and **Data & Checks** (definitions + tie-out results).")
 footer()

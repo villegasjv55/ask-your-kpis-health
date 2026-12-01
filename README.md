@@ -15,6 +15,7 @@ ER the most? Which hospitals have more readmissions than expected?
 | Page | What you get |
 |---|---|
 | **Home** | Florida vs. the US on 10 KPIs, trends since 2014, auto-written headline findings |
+| **💬 Ask in plain English** | Type any question; AI writes the SQL, the app checks it, runs it read-only and shows the SQL |
 | **Counties** | Map of all 67 Florida counties, top/bottom 10 rankings, drill-down for any county |
 | **Hospitals** | CMS star ratings and readmission penalties for 223 Florida hospitals |
 | **Question Library** | 15 approved questions that run live, each with the exact SQL shown, plus a safe read-only SQL box |
@@ -62,7 +63,20 @@ CMS CSV files ──► load_raw.py ──► DuckDB (raw tables, as-is)
                                   ▼  Streamlit app (Plotly charts, DuckDB queries)
 ```
 
-**Built with:** Python · SQL · DuckDB · Streamlit · Plotly · YAML metric catalog
+**Built with:** Python · SQL · DuckDB · Streamlit · Plotly · YAML metric catalog · LLM text-to-SQL (Groq, free tier)
+
+## How the AI is kept honest
+
+| Guardrail | What it does |
+|---|---|
+| Schema + approved KPI definitions only | The model sees table descriptions, the 10 governed KPIs and 6 tested example questions, never the raw data |
+| Structured output | It must return JSON: `sql`, `chart`, `explanation` |
+| SQL check | Anything other than a single `SELECT` is blocked before it runs |
+| Locked database | Queries run on a read-only, in-memory DuckDB with file and network access disabled |
+| Self-correction | If the SQL errors, the error goes back to the model once for a fix |
+| Show your work | Every answer displays its SQL and a one-line explanation |
+| Accuracy test | `scripts/eval_ai.py` runs the 15 library questions through the AI and compares against the tested SQL |
+| Free-tier safe | No credit card; if the free limit is hit the app says "busy" instead of charging |
 
 ## ▶️ Run it on your computer
 
@@ -76,6 +90,9 @@ cd ask-your-kpis-health
 
 The app opens at http://localhost:8501. The small data files it needs are already included.
 
+To turn on the AI page locally, copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml`
+and paste a free Groq key from https://console.groq.com/keys.
+
 <details>
 <summary><b>Rebuild the data from scratch</b></summary>
 
@@ -86,7 +103,6 @@ The app opens at http://localhost:8501. The small data files it needs are alread
 
 ## What's next
 
-- **Ask in plain English:** type any question and AI writes the SQL, checked against the approved KPI definitions
 - CMS Medicare Advantage Star Ratings and CDC PLACES chronic disease rates by county
 - Tableau Public executive dashboard
 
