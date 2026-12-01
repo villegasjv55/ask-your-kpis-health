@@ -1,4 +1,4 @@
-"""Shared helpers for every page: data connection, KPI catalog, number formatting."""
+"""Shared data helpers for every page: the database connection, KPI catalog and formatting."""
 from pathlib import Path
 
 import duckdb
@@ -6,18 +6,20 @@ import pandas as pd
 import streamlit as st
 import yaml
 
+from ui import GRAY, NAVY, RED, SKY, TEAL  # noqa: F401  (re-exported for pages)
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "app_data"
-TEAL, CORAL, SLATE, GRAY = "#0F766E", "#E4572E", "#334155", "#94A3B8"
 LATEST_YEAR = 2024
+CORAL, SLATE = RED, NAVY
 
 
 @st.cache_resource
 def get_con() -> duckdb.DuckDBPyConnection:
     """In-memory DuckDB with the 3 app tables loaded.
 
-    After loading, file and network access is switched off and locked, so the
-    'write your own SQL' box can only ever read these three tables.
+    After loading, file and network access is switched off and locked, so the SQL box and
+    the AI can only ever read these three tables.
     """
     con = duckdb.connect()
     for t in ["geo_year", "fl_hospitals", "fl_readmissions"]:
@@ -42,6 +44,12 @@ def checks() -> pd.DataFrame:
     return pd.read_parquet(DATA / "checks.parquet")
 
 
+@st.cache_data
+def ai_eval() -> pd.DataFrame | None:
+    f = ROOT / "docs" / "ai_eval_results.csv"
+    return pd.read_csv(f) if f.exists() else None
+
+
 def fmt(value, kind: str) -> str:
     if value is None or pd.isna(value):
         return "n/a"
@@ -56,22 +64,5 @@ def fmt(value, kind: str) -> str:
     return f"{value:,.0f}"
 
 
-def delta_color(better: str) -> str:
-    """st.metric colors: 'inverse' makes 'higher than benchmark' red when lower is better."""
-    return {"lower": "inverse", "higher": "normal"}.get(better, "off")
-
-
-def header(title: str, subtitle: str) -> None:
-    st.set_page_config(page_title=f"{title} · Ask Your KPIs", page_icon="✦", layout="wide")
-    st.title(title)
-    st.caption(subtitle)
-
-
-def footer() -> None:
-    st.divider()
-    st.caption(
-        "Real public data from CMS (Medicare Geographic Variation 2014-2024, Hospital "
-        "Readmissions Reduction Program FY2026, Hospital General Information). "
-        "Spending, ER and readmission KPIs cover Original Medicare (fee-for-service) "
-        "beneficiaries. Built by Juan Villegas · Miami, FL"
-    )
+def axis_format(kind: str) -> str:
+    return {"pct": ".0%", "money": "$,.0f"}.get(kind, ",.0f")

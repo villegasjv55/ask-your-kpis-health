@@ -1,12 +1,17 @@
-# ✦ Ask Your KPIs — Florida Medicare Edition
+# ✦ Villegas Analytics · Ask Your KPIs — Florida Medicare Edition
 
-An analytics app on **real CMS data** that answers the questions health plans, hospitals and
-Medicaid agencies ask about Florida: Where is Medicare spending highest? Which counties use the
-ER the most? Which hospitals have more readmissions than expected?
+A healthcare analytics dashboard on **real CMS data** with an **AI analyst** you can question in
+plain English. It answers what health plans, hospitals and Medicaid agencies ask about Florida:
+Where is Medicare spending highest? Which counties lean hardest on ERs and hospitals? Which
+hospitals send patients back more often than expected?
 
 🔗 **Live app:** https://ask-your-kpis-health-jv55.streamlit.app/
 
-![Status](https://img.shields.io/badge/tie--out%20checks-11%20pass%20·%201%20warn%20·%200%20fail-0F766E)
+![Tie-out checks](https://img.shields.io/badge/tie--out%20checks-11%20pass%20·%201%20warn%20·%200%20fail-0D9488)
+![AI accuracy](https://img.shields.io/badge/AI%20accuracy-15%2F15%20held--out-2DD4BF)
+![Data](https://img.shields.io/badge/data-real%20CMS%202014--2024-38BDF8)
+
+![Home](docs/screenshots/home.png)
 
 ---
 
@@ -14,12 +19,22 @@ ER the most? Which hospitals have more readmissions than expected?
 
 | Page | What you get |
 |---|---|
-| **Home** | Florida vs. the US on 10 KPIs, trends since 2014, auto-written headline findings |
+| **Home** | Executive scorecard: Florida vs. the US on 10 KPIs, key findings, trends since 2014, and how the dashboard works |
 | **💬 Ask in plain English** | Type any question; AI writes the SQL, the app checks it, runs it read-only and shows the SQL |
 | **Counties** | Map of all 67 Florida counties, top/bottom 10 rankings, drill-down for any county |
 | **Hospitals** | CMS star ratings and readmission penalties for 223 Florida hospitals |
 | **Question Library** | 15 approved questions that run live, each with the exact SQL shown, plus a safe read-only SQL box |
 | **Data & Checks** | KPI definitions, sources and the tie-out check results |
+
+<table><tr>
+<td><img src="docs/screenshots/counties.png" alt="County explorer"></td>
+<td><img src="docs/screenshots/hospitals.png" alt="Hospital quality"></td>
+</tr><tr>
+<td align="center"><b>County explorer:</b> map, rankings, 11-year drill-down</td>
+<td align="center"><b>Hospital quality:</b> star ratings + readmission penalties</td>
+</tr></table>
+
+![AI analyst](docs/screenshots/ask.png)
 
 ## Key findings (2024)
 
@@ -63,7 +78,17 @@ CMS CSV files ──► load_raw.py ──► DuckDB (raw tables, as-is)
                                   ▼  Streamlit app (Plotly charts, DuckDB queries)
 ```
 
-**Built with:** Python · SQL · DuckDB · Streamlit · Plotly · YAML metric catalog · LLM text-to-SQL (Groq, free tier)
+**Built with:** Python · SQL · DuckDB · Streamlit · Plotly (MapLibre map) · YAML metric catalog · LLM text-to-SQL (Groq, free tier) · custom dark design system (`app/ui.py`)
+
+## How the AI accuracy got to 15/15
+
+| Run | Score | What changed |
+|---|---|---|
+| 1 | 8/15 strict | Grader compared formatting, not answers. Real misses: "South Florida" left out Monroe; "3+ rated hospitals" read as 3+ stars |
+| 2 | 13/15 | Fair grading (top-N names, lookups by value), glossary for vague terms, practice examples separated from the test questions |
+| 3 | **15/15** | Grader accepts a correct table in a flipped layout; ambiguous question #12 reworded |
+
+15 questions is a small test. That's why every AI answer shows its SQL.
 
 ## How the AI is kept honest
 
@@ -75,7 +100,7 @@ CMS CSV files ──► load_raw.py ──► DuckDB (raw tables, as-is)
 | Locked database | Queries run on a read-only, in-memory DuckDB with file and network access disabled |
 | Self-correction | If the SQL errors, the error goes back to the model once for a fix |
 | Show your work | Every answer displays its SQL and a one-line explanation |
-| Accuracy test | `scripts/eval_ai.py` runs the 15 library questions through the AI and compares against the tested SQL |
+| Accuracy test | `scripts/eval_ai.py` runs the 15 library questions (never shown to the AI as examples) and grades the answers against the tested SQL: **15/15** |
 | Free-tier safe | No credit card; if the free limit is hit the app says "busy" instead of charging |
 
 ## ▶️ Run it on your computer
