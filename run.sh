@@ -3,7 +3,7 @@
 #  Ask Your KPIs — one command to run everything.
 #
 #    ./run.sh            → set up (first time only) and open the app
-#    ./run.sh --rebuild  → also regenerate the data from scratch (needs Java 17+)
+#    ./run.sh --rebuild  → also rebuild all data from the raw CMS files in data/raw/
 # ─────────────────────────────────────────────────────────────
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -17,15 +17,15 @@ if [ ! -d .venv ]; then
   echo "📦 First run: creating environment and installing packages (1–3 minutes)..."
   $PY -m venv .venv
   .venv/bin/pip install --quiet --upgrade pip
-  .venv/bin/pip install --quiet -r requirements.txt
 fi
+.venv/bin/pip install --quiet -r requirements.txt
 
-# 3. Optional: rebuild data from scratch
+# 3. Optional: rebuild data from the raw CMS files
 if [ "${1:-}" = "--rebuild" ]; then
-  ./scripts/generate_data.sh
   .venv/bin/python scripts/load_raw.py
-  .venv/bin/python scripts/explore.py > docs/data_profile.txt
+  .venv/bin/python scripts/build_models.py
   .venv/bin/python scripts/export_app_data.py
+  .venv/bin/python scripts/tieout_checks.py
 fi
 
 # 4. Launch

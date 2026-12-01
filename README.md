@@ -1,79 +1,99 @@
-# ✦ Ask Your KPIs — Health Plan Edition
+# ✦ Ask Your KPIs — Florida Medicare Edition
 
-An AI analyst for a **fictional** health insurance company, *Bluewave Health Plan* (Florida).
-Ask questions in plain English and get an answer, a chart, and the exact SQL behind it.
+An analytics app on **real CMS data** that answers the questions health plans, hospitals and
+Medicaid agencies ask about Florida: Where is Medicare spending highest? Which counties use the
+ER the most? Which hospitals have more readmissions than expected?
 
-🔗 **Live demo:** _coming soon_
-🧪 **Data:** 100% synthetic, generated with [Synthea](https://synthea.mitre.org). No real patient data.
+🔗 **Live app:** https://ask-your-kpis-health-jv55.streamlit.app/
 
-> 🚧 Work in progress: Phase 0 (setup + first live app). See the project plan for what's coming.
+![Status](https://img.shields.io/badge/tie--out%20checks-11%20pass%20·%201%20warn%20·%200%20fail-0F766E)
 
 ---
 
-## ▶️ Run it on your computer (3 steps)
+## What it does
 
-**You need:** [Python 3.12](https://www.python.org/downloads/) (Mac, Windows or Linux).
+| Page | What you get |
+|---|---|
+| **Home** | Florida vs. the US on 10 KPIs, trends since 2014, auto-written headline findings |
+| **Counties** | Map of all 67 Florida counties, top/bottom 10 rankings, drill-down for any county |
+| **Hospitals** | CMS star ratings and readmission penalties for 223 Florida hospitals |
+| **Question Library** | 15 approved questions that run live, each with the exact SQL shown, plus a safe read-only SQL box |
+| **Data & Checks** | KPI definitions, sources and the tie-out check results |
 
-1. **Download the project**
-   ```bash
-   git clone https://github.com/YOUR-USERNAME/ask-your-kpis-health.git
-   cd ask-your-kpis-health
-   ```
-2. **Run one command**
-   ```bash
-   ./run.sh
-   ```
-   The first run takes 1–3 minutes to install everything. After that it starts in seconds.
-3. **Your browser opens the app** at http://localhost:8501. Press `Ctrl+C` in the terminal to stop.
+## Key findings (2024)
 
-That's it. The small, ready-to-use data files are already included in `app_data/`.
+- Florida spends **$14,990** per Original Medicare beneficiary, **10% above** the US ($13,606).
+- **Miami-Dade** spends **$20,867** per beneficiary, the highest in Florida and about **1.8x** Franklin County, the lowest.
+- **60%** of Florida's Medicare beneficiaries with Part A and B are in Medicare Advantage (US: 55%); in Miami-Dade it's **81%**.
+- **57%** of Florida hospital + condition readmission results are above expected; for heart failure it's **108 of 161** hospitals.
 
-<details>
-<summary><b>Optional: rebuild all the data from scratch</b></summary>
+## The data (all real, all public)
 
-Needs [Java 17+](https://adoptium.net) as well. This downloads Synthea, generates 1,000 Florida patients
-(seed 42, so the result is identical every time), loads them into DuckDB and re-exports the app data:
+| Source | Covers | Years |
+|---|---|---|
+| [Medicare Geographic Variation by National, State & County](https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-geographic-comparisons/medicare-geographic-variation-by-national-state-county) | Spending, hospital use and quality for every state and county | 2014–2024 |
+| [Hospital Readmissions Reduction Program](https://data.cms.gov/provider-data/dataset/9n3s-kdb3) | Excess readmission ratios by hospital and condition | FY2026 |
+| [Hospital General Information](https://data.cms.gov/provider-data/dataset/xubh-q36u) | Every Medicare hospital with type, location and star rating | Current |
+
+## How every number is checked
+
+`scripts/tieout_checks.py` recomputes each KPI a second, independent way before anything ships,
+and stops the rebuild if a check fails:
+
+- Florida's statewide total = sum of its 67 counties, every year
+- Spending per beneficiary = total payments ÷ beneficiaries, for every place and year
+- Medicare Advantage share = MA enrollees ÷ Part A+B beneficiaries
+- Excess readmission ratio = predicted rate ÷ expected rate, for every hospital
+- No duplicates, no rows lost from raw to clean, app files match the warehouse exactly
+
+KPI definitions live in one place, `metrics/kpis.yml`, so a KPI can never mean two things.
+
+## How it's built
+
+```
+CMS CSV files ──► load_raw.py ──► DuckDB (raw tables, as-is)
+                                  │
+                  build_models.py ▼  clean, typed tables (geo_year, fl_hospitals, fl_readmissions)
+                                  │
+             export_app_data.py   ▼  small Parquet files (app_data/, < 1 MB)
+                                  │
+               tieout_checks.py   ▼  11 checks, PASS/WARN/FAIL
+                                  │
+                                  ▼  Streamlit app (Plotly charts, DuckDB queries)
+```
+
+**Built with:** Python · SQL · DuckDB · Streamlit · Plotly · YAML metric catalog
+
+## ▶️ Run it on your computer
+
+You need [Python 3.12+](https://www.python.org/downloads/).
 
 ```bash
-./run.sh --rebuild
+git clone https://github.com/villegasjv55/ask-your-kpis-health.git
+cd ask-your-kpis-health
+./run.sh
 ```
-</details>
+
+The app opens at http://localhost:8501. The small data files it needs are already included.
 
 <details>
-<summary><b>Windows users</b></summary>
+<summary><b>Rebuild the data from scratch</b></summary>
 
-Use Git Bash or WSL to run `./run.sh`, or run these in PowerShell:
-```powershell
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\streamlit run app/Home.py
-```
+1. Download the 3 files from the source links above and save them in `data/raw/` as:
+   `medicare_geo_variation_2014_2024.csv`, `hrrp_fy2026_hospital.csv`, `hospital_general_information.csv`
+2. Run `./run.sh --rebuild`. This loads, cleans, exports and runs every tie-out check.
 </details>
 
----
+## What's next
 
-## What's inside
+- **Ask in plain English:** type any question and AI writes the SQL, checked against the approved KPI definitions
+- CMS Medicare Advantage Star Ratings and CDC PLACES chronic disease rates by county
+- Tableau Public executive dashboard
 
-| Folder | What it is |
-|---|---|
-| `app/` | The Streamlit web app |
-| `app_data/` | Small, privacy-safe data files the app reads (in GitHub) |
-| `scripts/` | Generate data → load into DuckDB → profile → export app data |
-| `docs/` | Data profile, findings, screenshots |
-| `data/` | Raw Synthea files + DuckDB database (created locally, **not** in GitHub) |
+## Good to know
 
-## Data
-
-| Source | What it is |
-|---|---|
-| **Synthea** (MITRE) | Synthetic patients, visits, diagnoses, labs, medications, insurance plans and claims |
-| **CMS Star Ratings** *(coming)* | Real Medicare plan quality cut points, used as a benchmark |
-| **CDC PLACES** *(coming)* | Real county-level chronic disease rates |
-
-Identifying fields (names, SSN, addresses, coordinates) are removed before any data reaches the app, even though they are synthetic.
-
-## Built with
-Python · SQL · DuckDB · Streamlit · Plotly *(more coming: dbt + MetricFlow, Tableau, FHIR, MCP, GitHub Actions)*
+- Cost and use KPIs cover **Original Medicare** (fee-for-service) beneficiaries, which is what CMS publishes at the county level.
+- CMS hides small counts with `*`; the app treats them as unknown, never zero.
 
 ---
-Built by **Juan Villegas** · Miami, FL
+Built by **Juan Villegas** · Miami, FL · [LinkedIn](https://www.linkedin.com/in/juan-villegas-9408643b7/) · [GitHub](https://github.com/villegasjv55)

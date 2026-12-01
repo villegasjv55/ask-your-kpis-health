@@ -1,42 +1,20 @@
-"""Write small, privacy-safe Parquet files for the live app (these DO go to GitHub).
+"""STEP 3 of the pipeline: write the small Parquet files the live app reads.
 
-Even though all data is synthetic, we drop identifying fields (names, SSN,
-driver's license, passport, street address, exact coordinates) on purpose:
-the public app should never show anything that looks like personal information.
+The raw CMS files are 60+ MB and stay on your computer (data/raw is not in GitHub).
+These app files are under 1 MB and DO go to GitHub, so Streamlit Cloud can run the app.
 """
-import duckdb, pathlib
+from pathlib import Path
 
-pathlib.Path("app_data").mkdir(exist_ok=True)
-con = duckdb.connect("data/warehouse/kpi.duckdb", read_only=True)
+import duckdb
 
-# Members: safe columns only
-con.execute("""
-COPY (
-  SELECT Id AS member_id, BIRTHDATE AS birth_date, DEATHDATE AS death_date,
-         GENDER AS gender, RACE AS race, ETHNICITY AS ethnicity,
-         replace(COUNTY, ' County', '') AS county, FIPS AS county_fips, INCOME AS income
-  FROM raw_patients
-) TO 'app_data/members.parquet' (FORMAT parquet)
-""")
+ROOT = Path(__file__).resolve().parent.parent
+DB = ROOT / "data" / "warehouse" / "kpi.duckdb"
+OUT = ROOT / "app_data"
+OUT.mkdir(exist_ok=True)
 
-# Payers: name + type
-con.execute("""
-COPY (SELECT Id AS payer_id, NAME AS payer_name, OWNERSHIP AS ownership FROM raw_payers)
-TO 'app_data/payers.parquet' (FORMAT parquet)
-""")
-
-# Claims per year per payer (small summary for the first Home screen)
-con.execute("""
-COPY (
-  SELECT year(c.SERVICEDATE) AS year, p.NAME AS payer_name, count(*) AS claims
-  FROM raw_claims c
-  LEFT JOIN raw_patients pt ON pt.Id = c.PATIENTID
-  LEFT JOIN raw_encounters e ON e.Id = c.APPOINTMENTID
-  LEFT JOIN raw_payers p ON p.Id = e.PAYER
-  WHERE year(c.SERVICEDATE) BETWEEN 2016 AND 2026
-  GROUP BY ALL
-) TO 'app_data/claims_by_year.parquet' (FORMAT parquet)
-""")
-
-for f in sorted(pathlib.Path("app_data").glob("*.parquet")):
-    print(f"✅ {f}  ({f.stat().st_size/1024:,.0f} KB)")
+con = duckdb.connect(str(DB), read_only=True)
+for table in ["geo_year", "fl_hospitals", "fl_readmissions"]:
+    path = OUT / f"{table}.parquet"
+    con.execute(f"COPY (SELECT * FROM {table}) TO '{path}' (FORMAT parquet)")
+    print(f"✅ {path.name:<24} {path.stat().st_size / 1024:>7,.0f} KB")
+con.close()

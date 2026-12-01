@@ -1,0 +1,96 @@
+# The 10 governed KPIs. One definition per KPI: the app, the Question Library and the
+# tie-out checks all read from here, so a KPI can never mean two different things.
+#
+# better: which direction is good ("lower", "higher", or "context" = no good/bad)
+# format: money | pct | per1000 | count | stars
+
+kpis:
+  - id: benes_total
+    name: People on Medicare
+    table: geo_year
+    column: benes_total
+    formula: Count of Medicare beneficiaries (Original Medicare + Medicare Advantage)
+    source: CMS Medicare Geographic Variation PUF (BENES_TOTAL_CNT)
+    format: count
+    better: context
+
+  - id: ma_rate
+    name: Medicare Advantage share
+    table: geo_year
+    column: ma_rate
+    formula: Medicare Advantage enrollees / beneficiaries with both Part A and Part B
+    source: CMS Medicare Geographic Variation PUF (MA_PRTCPTN_RATE)
+    format: pct
+    better: context
+
+  - id: spend_per_bene
+    name: Spending per beneficiary
+    table: geo_year
+    column: spend_per_bene
+    formula: Total Original Medicare payments / Original Medicare beneficiaries
+    source: CMS Medicare Geographic Variation PUF (TOT_MDCR_PYMT_PC)
+    format: money
+    better: lower
+
+  - id: spend_per_bene_std
+    name: Spending per beneficiary (price-adjusted)
+    table: geo_year
+    column: spend_per_bene_std
+    formula: Same as above, after CMS removes regional wage and price differences
+    source: CMS Medicare Geographic Variation PUF (TOT_MDCR_STDZD_PYMT_PC)
+    format: money
+    better: lower
+
+  - id: readmit_rate
+    name: 30-day readmission rate
+    table: geo_year
+    column: readmit_rate
+    formula: Hospital stays followed by another admission within 30 days / all hospital stays
+    source: CMS Medicare Geographic Variation PUF (ACUTE_HOSP_READMSN_PCT)
+    format: pct
+    better: lower
+
+  - id: er_visits_per_1000
+    name: ER visits per 1,000
+    table: geo_year
+    column: er_visits_per_1000
+    formula: Emergency room visits per 1,000 Original Medicare beneficiaries
+    source: CMS Medicare Geographic Variation PUF (ER_VISITS_PER_1000_BENES)
+    format: per1000
+    better: lower
+
+  - id: ip_stays_per_1000
+    name: Hospital stays per 1,000
+    table: geo_year
+    column: ip_stays_per_1000
+    formula: Covered inpatient hospital stays per 1,000 Original Medicare beneficiaries
+    source: CMS Medicare Geographic Variation PUF (IP_CVRD_STAYS_PER_1000_BENES)
+    format: per1000
+    better: lower
+
+  - id: dual_eligible_pct
+    name: Dual-eligible share
+    table: geo_year
+    column: dual_eligible_pct
+    formula: Beneficiaries on both Medicare and Medicaid / all Original Medicare beneficiaries
+    source: CMS Medicare Geographic Variation PUF (BENE_DUAL_PCT)
+    format: pct
+    better: context
+
+  - id: hospital_star_rating
+    name: Average hospital star rating
+    table: fl_hospitals
+    column: star_rating
+    formula: Average CMS overall star rating (1-5) of Florida hospitals that have a rating
+    source: CMS Hospital General Information (Hospital overall rating)
+    format: stars
+    better: higher
+
+  - id: excess_readmission_share
+    name: Hospital measures in penalty zone
+    table: fl_readmissions
+    column: excess_ratio
+    formula: Share of hospital + condition results with an excess readmission ratio above 1.0
+    source: CMS Hospital Readmissions Reduction Program FY2026 (Excess Readmission Ratio)
+    format: pct
+    better: lower
