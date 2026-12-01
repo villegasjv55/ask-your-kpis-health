@@ -2,7 +2,7 @@
 import pandas as pd
 import streamlit as st
 
-from lib import checks, footer, header, kpis
+from lib import ROOT, checks, footer, header, kpis
 
 header("✅ Data & Checks",
        "Every KPI has one written definition, and every number is checked against the raw "
@@ -22,6 +22,20 @@ st.dataframe(c.assign(status=c["status"].map(lambda s: f"{icon[s]} {s}"))
 st.caption("Warning explained: 2 hospitals appear in the FY2026 readmissions file but not in CMS's "
            "current hospital list (closed or renamed facilities). Their readmission results are "
            "kept; they just have no city, county or star rating.")
+
+st.subheader("AI accuracy test")
+eval_file = ROOT / "docs" / "ai_eval_results.csv"
+if eval_file.exists():
+    ev = pd.read_csv(eval_file)
+    score = int(ev["match"].sum())
+    st.metric("AI answers matching the tested SQL", f"{score} of {len(ev)}",
+              help="scripts/eval_ai.py asks the AI all 15 Question Library questions (which it "
+                   "never sees as examples) and grades its answers against the tested SQL.")
+    ev = ev.assign(result=ev["match"].map({True: "✅", False: "❌"}))
+    st.dataframe(ev[[c for c in ["result", "question", "why"] if c in ev.columns]],
+                 hide_index=True, width="stretch")
+else:
+    st.caption("Run `python scripts/eval_ai.py` to measure how often the AI matches the tested answers.")
 
 st.subheader("KPI definitions")
 st.dataframe(pd.DataFrame(kpis())[["name", "formula", "better", "source"]]

@@ -40,10 +40,27 @@ def keys(df: pd.DataFrame) -> list[str]:
     return list(dict.fromkeys(names))
 
 
+def numbers(df: pd.DataFrame) -> list[float]:
+    vals = df.select_dtypes("number").to_numpy().ravel()
+    return [float(v) for v in vals if pd.notna(v)]
+
+
+def close(a: float, b: float) -> bool:
+    return abs(a - b) <= 0.6 or abs(a - b) <= 0.005 * max(abs(a), abs(b))
+
+
 def grade(item: dict, expected: pd.DataFrame, got) -> tuple[bool, str]:
     if got is None or got.empty:
         return False, "no rows returned"
     exp_keys, got_keys = keys(expected), keys(got)
+    # Small comparison answers (e.g. Florida vs US) can come back flipped: KPIs as rows,
+    # places as columns. Accept any layout if every number in the tested answer is there.
+    exp_nums = numbers(expected)
+    if len(expected) <= 3 and len(exp_nums) >= 4 and set(got_keys) != set(exp_keys):
+        got_nums = numbers(got)
+        found = sum(any(close(e, g) for g in got_nums) for e in exp_nums)
+        if found == len(exp_nums):
+            return True, f"same numbers, different layout ({found}/{len(exp_nums)} values)"
     if item.get("eval_key"):  # lookup question: check that one row and its numbers
         k = item["eval_key"].upper()
         if k not in got_keys:

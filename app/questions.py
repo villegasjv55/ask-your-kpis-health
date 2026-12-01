@@ -120,7 +120,7 @@ ORDER BY county, hospital""",
         "chart": ("table", None, None),
     },
     {
-        "q": "Which counties have the best average hospital star rating (3+ rated hospitals)?",
+        "q": "Which counties have the best average hospital star rating? Only include counties with at least 3 rated hospitals.",
         "sql": """SELECT county, round(avg(star_rating), 2) AS avg_stars,
        count(star_rating) AS rated_hospitals
 FROM fl_hospitals
